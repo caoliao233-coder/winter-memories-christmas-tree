@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>冬夜拾光 · WINTER MEMORIES</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- 主 3D 圣诞树画布（自然光学景深虚化层） -->
+  <div id="scene-wrapper">
+    <canvas id="tree-canvas"></canvas>
+    <div id="scene-atmosphere"></div>
+    <div id="film-grain"></div>
+  </div>
+
+  <!-- 双击归位时的金色流星划过层 -->
+  <canvas id="comet-canvas"></canvas>
+
+  <!-- 礼物拆信 3D 前景画布（独立高精光影渲染，背景实时虚化） -->
+  <div id="gift-stage" aria-hidden="true">
+    <canvas id="gift-canvas"></canvas>
+    <div class="stage-hint" id="gift-hint">单击任意处收起信件 · 也可按 Esc 返回</div>
+  </div>
+
+  <!-- 单击照片放大检视层 -->
+  <div id="photo-modal" aria-hidden="true">
+    <div class="photo-backdrop"></div>
+    <div class="photo-card-shell" id="photo-card-shell">
+      <div class="polaroid-frame" id="polaroid-frame">
+        <div class="polaroid-image-wrap" id="polaroid-image-wrap">
+          <img id="polaroid-img" alt="冬夜回忆" />
+          <div class="polaroid-blank" id="polaroid-blank">
+            <span class="blank-corner tl"></span>
+            <span class="blank-corner tr"></span>
+            <span class="blank-corner bl"></span>
+            <span class="blank-corner br"></span>
+            <div class="blank-center">
+              <span class="blank-label">WINTER MEMORY</span>
+              <span class="blank-index" id="blank-index">No. 01</span>
+              <span class="blank-sub">等待填入你的冬日照片</span>
+            </div>
+          </div>
+        </div>
+        <div class="polaroid-footer">
+          <span class="polaroid-caption" id="polaroid-caption"></span>
+        </div>
+      </div>
+    </div>
+    <div class="stage-hint" id="photo-hint">再次单击退出预览 · 滚轮/方向键可继续转动圣诞树</div>
+  </div>
+
+  <!-- 双击归位：圣诞尾声 & 祝福标语层（还原图二） -->
+  <div id="slogan-overlay" aria-hidden="true">
+    <div class="slogan-photos-left" id="slogan-photos-left"></div>
+    <div class="slogan-photos-right" id="slogan-photos-right"></div>
+    <div class="slogan-center">
+      <div class="slogan-en">M E R R Y &nbsp; C H R I S T M A S</div>
+      <div class="slogan-lines">
+        <p class="slogan-line" style="--delay: 0.22s">这个冬天希望你吃饱穿暖</p>
+        <p class="slogan-line" style="--delay: 0.42s">平平安安</p>
+        <p class="slogan-line" style="--delay: 0.62s">过去的事情就让它过去吧</p>
+        <p class="slogan-line" style="--delay: 0.82s">圣诞快乐</p>
+      </div>
+      <div class="slogan-star" aria-hidden="true">✦</div>
+    </div>
+    <div class="stage-hint" id="slogan-hint">再次双击或按 Esc 返回互动圣诞树</div>
+  </div>
+
+  <!-- 极简浮动 UI 顶栏 -->
+  <header id="ui-header" class="ui-chrome">
+    <div class="brand">
+      <h1>冬夜拾光</h1>
+      <p>WINTER MEMORIES</p>
+    </div>
+    <div class="top-actions">
+      <button class="glass-btn" id="btn-toggle-expand" type="button" title="切换展开环绕 / 圣诞树形态 (Space)">
+        <span class="btn-dot"></span>
+        <span id="btn-expand-label">收拢成树</span>
+      </button>
+      <button class="glass-btn" id="btn-open-gift" type="button" title="拆开冬夜来信 (G)">
+        <span class="btn-icon">🎁</span>
+        <span>冬夜来信</span>
+      </button>
+      <button class="glass-btn" id="btn-music" type="button" title="冬夜八音盒伴奏 (M)">
+        <span class="btn-icon" id="music-icon">♪</span>
+        <span id="music-label">音乐</span>
+      </button>
+      <button class="glass-btn icon-only" id="btn-help" type="button" title="交互说明">?</button>
+    </div>
+  </header>
+
+  <!-- 键鼠交互提示弹窗 -->
+  <aside id="help-popover" aria-hidden="true">
+    <h3>键鼠交互指南</h3>
+    <ul>
+      <li><strong>鼠标滚轮</strong>：控制旋转速度；拨动越快加速度越大（向上向左转 / 向下向右转），高速旋转会自然带动丝带与照片离心飘逸展开</li>
+      <li><strong>单击照片</strong>：优雅展开查看大图，再次单击平滑归位</li>
+      <li><strong>单击礼物</strong>：拆开圣诞礼盒并展开冬夜来信，再次单击收起返回</li>
+      <li><strong>双击左键</strong>：所有照片与丝带归位至圣诞树，并浮现冬日祝福标语</li>
+      <li><strong>键盘快捷</strong>：<code>← / →</code> 或 <code>A / D</code> 加速旋转 · <code>Space</code> 展开/收拢 · <code>G</code> 拆信 · <code>Esc</code> 返回</li>
+    </ul>
+  </aside>
+
+  <!-- 底部控制胶囊 -->
+  <footer id="ui-footer" class="ui-chrome">
+    <div class="control-pill">
+      <button class="pill-arrow" id="btn-spin-left" type="button" aria-label="向左加速旋转">‹</button>
+      <button class="pill-center" id="btn-pill-mode" type="button">
+        <span class="pill-spark">✦</span>
+        <span id="pill-mode-text">环绕拾光</span>
+      </button>
+      <button class="pill-arrow" id="btn-spin-right" type="button" aria-label="向右加速旋转">›</button>
+    </div>
+    <div class="footer-hints">
+      <span>滚轮控速（上左 / 下右）</span>
+      <i>·</i>
+      <span>单击照片放大</span>
+      <i>·</i>
+      <span>单击礼物拆信</span>
+      <i>·</i>
+      <span>双击归位标语</span>
+    </div>
+  </footer>
+
+  <!-- 悬停微提示 -->
+  <div id="hover-pill" aria-hidden="true"></div>
+
+  <script src="./lib/three.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
